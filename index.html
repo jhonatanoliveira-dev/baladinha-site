@@ -850,9 +850,12 @@
     <div class="modal" id="checkoutModal">
         <div class="modal-content">
             <button class="close-modal" onclick="closeModal()">&times;</button>
-            <h2 style="text-align: center; margin-bottom: 1.5rem; color: var(--gold);">Finalizar Compra</h2>
+            <h2 style="text-align: center; margin-bottom: 1.5rem; color: var(--gold);">Finalizar Pedido</h2>
             
             <div id="checkoutForm">
+                <p style="text-align: center; color: var(--text-muted); margin-bottom: 1.5rem;">
+                    Preencha seus dados e enviaremos o pedido direto para o WhatsApp para confirmação e pagamento.
+                </p>
                 <div class="form-group">
                     <label>Nome Completo</label>
                     <input type="text" id="buyerName" placeholder="Seu nome" required>
@@ -866,57 +869,13 @@
                     <input type="text" id="buyerCpf" placeholder="000.000.000-00" required>
                 </div>
                 <div class="form-group">
-                    <label>Telefone</label>
+                    <label>Telefone / WhatsApp</label>
                     <input type="tel" id="buyerPhone" placeholder="(11) 99999-9999" required>
                 </div>
 
-                <div class="tabs">
-                    <button class="tab active" onclick="switchTab('pix')">Pix</button>
-                    <button class="tab" onclick="switchTab('card')">Cartão</button>
-                </div>
-
-                <div id="tab-pix" class="tab-content active">
-                    <p style="text-align: center; color: var(--text-muted); margin-bottom: 1rem;">Pague via Pix e receba seu ingresso na hora</p>
-                    <div class="pix-code" id="pixCode" onclick="copyPix()">
-                        00020126580014br.gov.bcb.pix0136baladinha-evento-2026-xxxx5204000053039865406180.005802BR5913BALADINHA6009SAO PAULO62070503***6304ABCD
-                    </div>
-                    <p style="font-size: 0.85rem; color: var(--text-muted); text-align: center;">Clique no código para copiar</p>
-                    <button class="btn-primary" style="width: 100%; margin-top: 1rem;" onclick="confirmPayment('pix')">Confirmar Pagamento Pix</button>
-                </div>
-
-                <div id="tab-card" class="tab-content">
-                    <div class="form-group">
-                        <label>Número do Cartão</label>
-                        <input type="text" placeholder="0000 0000 0000 0000">
-                    </div>
-                    <div style="display: flex; gap: 1rem;">
-                        <div class="form-group" style="flex: 1;">
-                            <label>Validade</label>
-                            <input type="text" placeholder="MM/AA">
-                        </div>
-                        <div class="form-group" style="flex: 1;">
-                            <label>CVV</label>
-                            <input type="text" placeholder="000">
-                        </div>
-                    </div>
-                    <div class="form-group">
-                        <label>Nome no Cartão</label>
-                        <input type="text" placeholder="NOME COMO NO CARTÃO">
-                    </div>
-                    <button class="btn-primary" style="width: 100%; margin-top: 1rem;" onclick="confirmPayment('card')">Pagar com Cartão</button>
-                </div>
-            </div>
-
-            <!-- Tela de Sucesso -->
-            <div id="successScreen" style="display: none;" class="success-ticket">
-                <h2 style="color: var(--gold); margin-bottom: 1rem;">🎉 Compra Confirmada!</h2>
-                <p>Seu ingresso digital foi gerado com sucesso.</p>
-                <div class="qr-placeholder">
-                    <img src="https://api.qrserver.com/v1/create-qr-code/?size=150x150&data=BALADINHA-2026-TICKET-XXXX" alt="QR Code" style="width: 100%; height: 100%; object-fit: contain;">
-                </div>
-                <p style="font-weight: 600; margin: 1rem 0;">Código do Ingresso: <span id="ticketCode">BLD-2026-XXXX</span></p>
-                <p style="color: var(--text-muted); font-size: 0.9rem;">Apresente este QR Code na entrada. Um e-mail de confirmação foi enviado.</p>
-                <button class="btn-primary" style="margin-top: 1.5rem;" onclick="closeModal()">Fechar</button>
+                <button class="btn-primary" style="width: 100%; margin-top: 1rem;" onclick="sendToWhatsApp()">
+                    Enviar Pedido via WhatsApp
+                </button>
             </div>
         </div>
     </div>
@@ -991,39 +950,60 @@
                 return;
             }
             document.getElementById('checkoutModal').classList.add('active');
-            document.getElementById('checkoutForm').style.display = 'block';
-            document.getElementById('successScreen').style.display = 'none';
         }
 
         function closeModal() {
             document.getElementById('checkoutModal').classList.remove('active');
         }
 
-        function switchTab(tab) {
-            document.querySelectorAll('.tab').forEach(t => t.classList.remove('active'));
-            document.querySelectorAll('.tab-content').forEach(c => c.classList.remove('active'));
-            event.target.classList.add('active');
-            document.getElementById(`tab-${tab}`).classList.add('active');
-        }
+        function sendToWhatsApp() {
+            const name = document.getElementById('buyerName').value.trim();
+            const email = document.getElementById('buyerEmail').value.trim();
+            const cpf = document.getElementById('buyerCpf').value.trim();
+            const phone = document.getElementById('buyerPhone').value.trim();
 
-        function copyPix() {
-            const code = document.getElementById('pixCode').textContent;
-            navigator.clipboard.writeText(code).then(() => {
-                alert('Código Pix copiado!');
-            });
-        }
-
-        function confirmPayment(method) {
-            const name = document.getElementById('buyerName').value;
-            if (!name) {
-                alert('Preencha o nome completo!');
+            if (!name || !email || !cpf || !phone) {
+                alert('Por favor, preencha todos os campos!');
                 return;
             }
-            // Simula sucesso
-            const code = 'BLD-2026-' + Math.random().toString(36).substring(2, 8).toUpperCase();
-            document.getElementById('ticketCode').textContent = code;
-            document.getElementById('checkoutForm').style.display = 'none';
-            document.getElementById('successScreen').style.display = 'block';
+
+            // Monta o resumo do pedido
+            let items = [];
+            let subtotal = 0;
+            const names = { pista: 'Pista Premium', vip: 'Área VIP Open Bar', camarote: 'Camarote Backstage' };
+
+            for (const [id, qty] of Object.entries(cart)) {
+                if (qty > 0) {
+                    const price = prices[id];
+                    const lineTotal = qty * price;
+                    subtotal += lineTotal;
+                    items.push(`${qty}x ${names[id]} - ${formatCurrency(lineTotal)}`);
+                }
+            }
+
+            const fee = subtotal * 0.10;
+            const total = subtotal + fee;
+
+            const message = `*NOVO PEDIDO - BALADINHA*\n\n` +
+                `*Dados do Comprador:*\n` +
+                `Nome: ${name}\n` +
+                `E-mail: ${email}\n` +
+                `CPF: ${cpf}\n` +
+                `Telefone: ${phone}\n\n` +
+                `*Ingressos:*\n` +
+                items.join('\n') + `\n\n` +
+                `Subtotal: ${formatCurrency(subtotal)}\n` +
+                `Taxa de Serviço (10%): ${formatCurrency(fee)}\n` +
+                `*TOTAL: ${formatCurrency(total)}*\n\n` +
+                `Evento: Baladinha - 20/12/2026 - Club Lux, São Paulo\n` +
+                `Aguardando confirmação e pagamento.`;
+
+            const whatsappNumber = '5511999999999'; // Altere para o número real
+            const encodedMessage = encodeURIComponent(message);
+            const url = `https://wa.me/${whatsappNumber}?text=${encodedMessage}`;
+
+            window.open(url, '_blank');
+            closeModal();
         }
 
         function toggleFaq(btn) {
