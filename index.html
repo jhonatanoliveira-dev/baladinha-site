@@ -829,6 +829,11 @@
         </div>
     </section>
 
+    <!-- Botão flutuante WhatsApp -->
+    <a href="#" id="whatsappFloat" class="whatsapp-float" target="_blank" aria-label="Enviar pedido via WhatsApp">
+        💬
+    </a>
+
     <!-- Footer -->
     <footer>
         <a href="#" class="logo" style="font-size: 1.5rem;">BALADINHA</a>
@@ -937,6 +942,44 @@
             document.getElementById('subtotal').textContent = formatCurrency(subtotal);
             document.getElementById('fee').textContent = formatCurrency(fee);
             document.getElementById('total').textContent = formatCurrency(total);
+
+            // Mostra/esconde botão flutuante
+            const floatBtn = document.getElementById('whatsappFloat');
+            if (subtotal > 0) {
+                floatBtn.classList.add('active');
+                // Atualiza o link do botão flutuante com o pedido atual
+                updateFloatLink();
+            } else {
+                floatBtn.classList.remove('active');
+            }
+        }
+
+        function updateFloatLink() {
+            const floatBtn = document.getElementById('whatsappFloat');
+            let items = [];
+            let subtotal = 0;
+            const names = { pista: 'Pista Premium', vip: 'Área VIP Open Bar', camarote: 'Camarote Backstage' };
+
+            for (const [id, qty] of Object.entries(cart)) {
+                if (qty > 0) {
+                    const price = prices[id];
+                    const lineTotal = qty * price;
+                    subtotal += lineTotal;
+                    items.push(`${qty}x ${names[id]}`);
+                }
+            }
+
+            const fee = subtotal * 0.10;
+            const total = subtotal + fee;
+
+            const message = `Olá! Quero finalizar meu pedido do *Baladinha*:\n\n` +
+                items.join('\n') + `\n\n` +
+                `Total estimado: ${formatCurrency(total)}\n\n` +
+                `Pode me passar as formas de pagamento?`;
+
+            const whatsappNumber = '5511999999999';
+            const encodedMessage = encodeURIComponent(message);
+            floatBtn.href = `https://wa.me/${whatsappNumber}?text=${encodedMessage}`;
         }
 
         function formatCurrency(value) {
